@@ -26,16 +26,30 @@ MOCK_DATA = [
         "name": "Unknown Height Guy",
         "appearance": {"gender": "Male", "height": ["-", "0 cm"]},
         "work": {"occupation": "Plumber"}
+    },
+    {
+        "id": 5,
+        "name": "Broken Data Hero",
+    },
+    {
+        "id": 6,
+        "name": "Alien Twin 1",
+        "appearance": {"gender": "Alien", "height": ["200 cm"]},
+        "work": {"occupation": "Invader"}
+    },
+    {
+        "id": 7,
+        "name": "Alien Twin 2",
+        "appearance": {"gender": "Alien", "height": ["200 cm"]},
+        "work": {"occupation": "Invader"}
     }
 ]
 
 @pytest.fixture(autouse=True)
 def setup_mock_data(monkeypatch, tmp_path):
-    # Подменяем файл данных на тестовый, чтобы тесты не зависели от интернета
     test_file = tmp_path / "test_data.json"
     test_file.write_text(json.dumps(MOCK_DATA), encoding='utf-8')
     monkeypatch.setattr("main.LOCAL_DATA_FILE", str(test_file))
-    # Ломаем URL, чтобы убедиться, что тесты точно не берут данные из сети
     monkeypatch.setattr("main.API_URL", "http://invalid-url-to-fail-if-called")
 
 def test_get_tallest_male_with_work():
@@ -57,8 +71,34 @@ def test_no_match_returns_none():
     hero = get_tallest_hero("Female", False)
     assert hero is None
 
+def test_case_insensitivity():
+    hero_lower = get_tallest_hero("male", True)
+    hero_mixed = get_tallest_hero("MaLe", True)
+    assert hero_lower["name"] == "Working Tall Guy"
+    assert hero_mixed["name"] == "Working Tall Guy"
+
+def test_broken_json_missing_keys():
+    # Пустой пол
+    hero = get_tallest_hero("-", False)
+    assert hero is not None
+    assert hero["name"] == "Broken Data Hero"
+
+def test_same_height_tie():
+    hero = get_tallest_hero("Alien", True)
+    assert hero is not None
+    assert hero["name"] == "Alien Twin 1"
+
+def test_empty_database(monkeypatch, tmp_path):
+    # Симуляция пустого ответа от API
+    empty_file = tmp_path / "empty.json"
+    empty_file.write_text("[]", encoding='utf-8')
+    monkeypatch.setattr("main.LOCAL_DATA_FILE", str(empty_file))
+    
+    assert get_tallest_hero("Male", True) is None
+
 def test_height_parsing():
     assert _get_height_cm(["6'2", "188 cm"]) == 188
     assert _get_height_cm(["-", "0 cm"]) == 0
     assert _get_height_cm(["2.0 meters", "6'6"]) == 200
     assert _get_height_cm(["-", "just words"]) == 0
+    assert _get_height_cm([]) == 0
