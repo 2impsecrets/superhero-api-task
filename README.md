@@ -9,3 +9,10 @@
 Создайте и активируйте виртуальное окружение:
 python3 -m venv venv
 source venv/bin/activate  # Для Linux/macOS
+Установите зависимости:
+pip install -r requirements.txt
+Запуск основного скрипта:
+python3 main.py
+Запуск тестов:
+Тесты написаны с использованием pytest и полностью изолированы от сети (используется фикстура для подмены данных)
+pytest test_main.py -v
