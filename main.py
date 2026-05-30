@@ -6,7 +6,7 @@ API_URL = "https://akabab.github.io/superhero-api/api/all.json"
 LOCAL_DATA_FILE = "heroes_data.json"
 
 def _get_heroes_data() -> list:
-    """Скачивает данные и кэширует в локальный файл для ускорения работы."""
+    """Скачивает данные и кэширует в локальный файл для ускорения работы"""
     if not os.path.exists(LOCAL_DATA_FILE):
         response = requests.get(API_URL, timeout=10)
         response.raise_for_status()
@@ -17,7 +17,7 @@ def _get_heroes_data() -> list:
         return json.load(f)
 
 def _get_height_cm(heights: list) -> int:
-    """Извлекает рост в сантиметрах, игнорируя имперскую систему и опечатки."""
+    """Извлекает рост в сантиметрах"""
     for h in heights:
         if 'cm' in h:
             try:

@@ -1,5 +1,6 @@
 import json
 import pytest
+import requests
 from main import get_tallest_hero, _get_height_cm
 
 MOCK_DATA = [
@@ -102,3 +103,32 @@ def test_height_parsing():
     assert _get_height_cm(["2.0 meters", "6'6"]) == 200
     assert _get_height_cm(["-", "just words"]) == 0
     assert _get_height_cm([]) == 0
+
+def test_api_network_error(monkeypatch, tmp_path):
+    monkeypatch.setattr("main.LOCAL_DATA_FILE", str(tmp_path / "not_exists.json"))
+    with pytest.raises(requests.exceptions.RequestException):
+        get_tallest_hero("Male", True)
+
+def test_occupation_is_null_or_empty(monkeypatch, tmp_path):
+    edge_data = [
+        {"name": "Empty Job", "appearance": {"gender": "Male", "height": ["100 cm"]}, "work": {"occupation": ""}},
+        {"name": "Null Job", "appearance": {"gender": "Female", "height": ["100 cm"]}, "work": {"occupation": None}}
+    ]
+    test_file = tmp_path / "edge_data.json"
+    test_file.write_text(json.dumps(edge_data), encoding='utf-8')
+    monkeypatch.setattr("main.LOCAL_DATA_FILE", str(test_file))
+    assert get_tallest_hero("Male", False)["name"] == "Empty Job"
+    assert get_tallest_hero("Female", False)["name"] == "Null Job"
+
+def test_all_matching_heroes_have_zero_height(monkeypatch, tmp_path):
+    weird_data = [
+        {"name": "Unknown 1", "appearance": {"gender": "Male", "height": ["-"]}, "work": {"occupation": "Plumber"}},
+        {"name": "Unknown 2", "appearance": {"gender": "Male", "height": ["0 cm"]}, "work": {"occupation": "Driver"}}
+    ]
+    test_file = tmp_path / "weird_data.json"
+    test_file.write_text(json.dumps(weird_data), encoding='utf-8')
+    monkeypatch.setattr("main.LOCAL_DATA_FILE", str(test_file))
+    
+    hero = get_tallest_hero("Male", True)
+    assert hero is not None
+    assert hero["name"] == "Unknown 1"
